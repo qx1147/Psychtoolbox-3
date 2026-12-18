@@ -2984,6 +2984,14 @@ psych_bool PsychCreateFBO(PsychFBO** fbo, GLenum fboInternalFormat, psych_bool n
         printf("PTB-DEBUG: FBO has %i bits precision per color component in ", bpc);
         if (glewIsSupported("GL_ARB_color_buffer_float") || glewIsSupported("GL_EXT_color_buffer_float")) {
             glGetBooleanv(GL_RGBA_FLOAT_MODE_ARB, &isFloatBuffer);
+            if (glGetError() == GL_INVALID_ENUM) {
+                // Workaround for broken Intel Windows drivers advertising GL_ARB_color_buffer_float
+                // without supporting GL_RGBA_FLOAT_MODE_ARB: query the bound FBO attachment directly.
+                // If this workaround doesn't work either, we are at least not worse off than without having tried.
+                GLint type = 0;
+                glGetFramebufferAttachmentParameterivEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE, &type);
+                isFloatBuffer = (type == GL_FLOAT) ? GL_TRUE : GL_FALSE;
+            }
             if (isFloatBuffer) {
                 printf("floating point format ");
             }

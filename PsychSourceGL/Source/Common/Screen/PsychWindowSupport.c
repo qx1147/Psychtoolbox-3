@@ -836,6 +836,16 @@ psych_bool PsychOpenOnscreenWindow(PsychScreenSettingsType *screenSettings, Psyc
         // Floating point framebuffer active?
         isFloatBuffer = FALSE;
         glGetBooleanv(GL_RGBA_FLOAT_MODE_ARB, &isFloatBuffer);
+            if (glGetError() == GL_INVALID_ENUM) {
+                // Workaround for broken Intel Windows drivers advertising GL_ARB_color_buffer_float
+                // without supporting GL_RGBA_FLOAT_MODE_ARB: query the bound FBO attachment directly.
+                // Given that, here, GL_RGBA_FLOAT_MODE_ARB is used without even bothering to check for  
+                // GL_ARB_color_buffer_float support, this workaround might be useful for other cases too.
+                // If this workaround doesn't work either, we are at least not worse off than without having tried.
+                GLint type = 0;
+                glGetFramebufferAttachmentParameterivEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE, &type);
+                isFloatBuffer = (type == GL_FLOAT) ? GL_TRUE : GL_FALSE;
+            }
         if (isFloatBuffer) {
             if (PsychPrefStateGet_Verbosity() > 2) printf("PTB-INFO: Floating point precision framebuffer enabled.\n");
         }
